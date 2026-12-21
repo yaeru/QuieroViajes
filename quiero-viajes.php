@@ -3,7 +3,7 @@
  * Plugin Name: Quiero Viajes
  * Plugin URI: https://quierohacertuweb.com
  * Description: Gestión de viajes con detalles, origen/destino y cálculo de importes.
- * Version: 0.5.7
+ * Version: 0.5.8
  * Author: Yael Duckwen
  * Author URI: https://quierohacertuweb.com/
  * Text Domain: quiero-viajes
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'QV_PATH', plugin_dir_path( __FILE__ ) );
 define( 'QV_URL', plugin_dir_url( __FILE__ ) );
-define( 'QV_VERSION', '0.5.7' );
+define( 'QV_VERSION', '0.5.8' );
 
 // Cargar archivos principales
 require_once QV_PATH . 'includes/class-qv-cpt.php';
@@ -62,22 +62,6 @@ function restringir_acceso_solo_usuarios() {
     exit;
 }
 add_action( 'template_redirect', 'restringir_acceso_solo_usuarios' );
-
-// Cambiar logo en el login de WordPress
-add_action('login_enqueue_scripts', function() {
-    ?>
-    <style type="text/css">
-        /* Cambiar el logo */
-        #login h1 a {
-            background-image: url('https://remisesaltonivel.com.ar/wp-content/uploads/2024/12/Logo-Alto-Nivel-small.png');
-            background-size: contain;
-            width: 100%;
-            height: 80px; /* ajustar según tu logo */
-        }
-    </style>
-    <?php
-});
-
 
 // Cargar estilos del frontend del plugin
 function qv_enqueue_frontend_styles() {
@@ -132,34 +116,13 @@ function qv_init_plugin() {
 add_action( 'plugins_loaded', 'qv_init_plugin' );
 
 
-/* Limpieza Wordpress opcional */
-add_action( 'admin_menu', function() {
-	remove_menu_page( 'edit.php' );
-	remove_menu_page( 'edit-comments.php' );
-	//remove_menu_page( 'tools.php' );
-});
-add_action( 'admin_head', function() {
-    // Ocultar secciones del perfil con CSS
-	echo '<style>
-	select#role,
-	select#display_name {width: 25em;}
-	tr.user-admin-color-wrap,
-	tr.user-comment-shortcuts-wrap,
-	tr.user-admin-bar-front-wrap,
-	tr.user-language-wrap,
-	tr.user-description-wrap {
-		display: none !important;
-	}
-	</style>';
-});
 
-
-/**/
+/* O sea, sirve para que al elegir una empresa en el admin solo aparezcan sus pasajeros asociados. Sigue siendo funcional para el admin; no es una restricción vieja de los roles. */
 add_action('wp_ajax_qv_filtrar_pasajeros', function() {
 
     check_ajax_referer('qv_filtrar_pasajeros', 'nonce');
 
-    $empresa_id = intval($_POST['empresa_id']);
+    $empresa_id = isset( $_POST['empresa_id'] ) ? intval( wp_unslash( $_POST['empresa_id'] ) ) : 0;
 
     $args = [
         'role'    => 'pasajero',

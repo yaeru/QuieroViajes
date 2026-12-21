@@ -1,67 +1,131 @@
 # Quiero Viajes
-Administrador de viajes empresariales con Google Maps para Wordpress.
 
-## Instucciones
+Plugin de WordPress para la gestión de viajes corporativos y servicios de remis/traslados.
 
-### API Key
-Paso 1, crear API en google cloud con las siguientes bibliotecas
-- Places API
-- Places API (New)
-- Directions API
-- Distance Matrix API
+Permite administrar viajes, pasajeros, conductores y empresas desde un solo lugar, con cálculo automático de distancias e importes, panel propio para cada rol en el frontend y soporte para Google Maps u OpenStreetMap.
+
+**Versión actual:** 0.5.8
+
+---
+
+## Características principales
+
+### Administración de viajes
+- Gestión completa de viajes desde el panel de WordPress: origen, destino, fecha, hora, estado, pasajero, empresa, conductor y observaciones.
+- Estados de viaje: pendiente, programado, en curso, finalizado y cancelado.
+- Asignación de conductor y vehículo, con foto del vehículo y patente.
+- Tabla de viajes con filtros y exportación a **CSV** y **Excel**.
+- Widgets de resumen en el escritorio de WordPress.
+- Historial y detalle de cada viaje.
+
+### Empresas, pasajeros y conductores
+- Roles propios: **Empresa**, **Pasajero** y **Conductor**.
+- Los usuarios de estos roles trabajan desde el **frontend**, sin acceder al escritorio de WordPress.
+- El administrador conserva el acceso completo al backend.
+- Cada empresa puede tener sus propios pasajeros/empleados asociados.
+- Las empresas pueden crear viajes para sus empleados y hacer seguimiento de los viajes de su empresa.
+
+### Panel frontend por rol
+Un único conjunto de páginas del frontend muestra las opciones que corresponden a cada usuario:
+
+- **Ingresar** y **Registro** de pasajeros.
+- **Mis viajes**: listado con estado, fecha, recorrido e importe.
+- **Solicitar viaje**: búsqueda de dirección con sugerencias, cálculo automático de distancia e importe estimado.
+- **Mi perfil**: datos personales, contraseña, foto y datos del conductor/vehículo según el rol.
+- **Detalle del viaje**: recorrido, mapa, fecha, estado, conductor y vehículo, datos de contacto con botones de llamada y WhatsApp.
+
+Comportamiento por rol:
+
+- **Pasajero:** solicita viajes, consulta su historial y edita su perfil.
+- **Empresa:** administra los viajes de sus empleados, crea viajes para un empleado, filtra por período (todo / últimos 15 días / últimos 30 días) y ve totales de gastos.
+- **Conductor:** solo ve sus viajes asignados y autorizados (no los pendientes), sin importes, y accede a los datos de contacto del pasajero y la empresa.
+- **Administrador:** puede usar el frontend con un perfil de prueba y también todo el backend.
+
+Los viajes creados por una empresa quedan pendientes de autorización hasta que el administrador los revise/publica.
+
+### Mapas configurables
+En **Quiero Viajes > Ajustes > Mapa** se puede elegir el proveedor:
+
+- **Google Maps:** autocompletado de direcciones y cálculo de distancia con Places + Distance Matrix. Requiere API Key.
+- **OpenStreetMap:** mapas con Leaflet local, sugerencias con Nominatim y ruteo con OSRM. No requiere API Key.
+
+Opciones adicionales:
+
+- **Límite por país** configurable, por defecto **Argentina**, para evitar sugerencias en otros países.
+- Pins diferenciados en el mapa: **A** (origen) y **B** (destino), con colores distintos.
+- Direcciones abreviadas para mostrar, quitando país, códigos postales y jerarquías administrativas redundantes.
+- Si origen y destino comparten provincia, esa provincia se oculta en la vista del viaje.
+
+### Tarifas y cálculo de importes
+- **Importe por kilómetro general** configurable.
+- **Importe personalizado por empresa** que sobrescribe la tarifa general.
+- **Tarifa plana** por viaje.
+- **Adicional por viaje corto** configurable: umbral en kilómetros y monto adicional.
+- **Gastos extra** por viaje (peajes, espera, estacionamiento, etc.).
+- Resumen del cálculo en tiempo real al cargar origen, destino y tarifas.
+- Recálculo en el servidor al guardar el viaje, para que el importe siempre quede consistente.
+
+### Notificaciones por email
+- Configuración del email de notificaciones en **Quiero Viajes > Ajustes > Notificaciones**.
+- Envío de aviso al administrador cuando una empresa crea un viaje para revisión.
+- Envío de avisos a los implicados cuando el administrador publica o actualiza un viaje.
+
+### Diseño e integración
+- Estilos propios del plugin que toman las variables de color de **Astra** cuando está activo, con colores de respaldo si se usa otro tema.
+- Vistas responsivas para escritorio y móvil.
+- Plantillas separadas para la vista de viaje, tarjetas de viaje, navegación y avisos, fáciles de personalizar.
+
+---
+
+## Instalación
+
+1. Copiar la carpeta del plugin en `wp-content/plugins/quiero-viajes` (o instalar el ZIP desde WordPress).
+2. Activar **Quiero Viajes** en *Plugins*.
+3. El plugin crea automáticamente los roles y las páginas del frontend:
+   - `/ingresar`
+   - `/registro`
+   - `/mis-viajes`
+   - `/solicitar-viaje`
+   - `/mi-perfil`
+4. Entrar a **Quiero Viajes > Ajustes** y configurar:
+   - Tarifas generales y adicionales.
+   - Proveedor de mapa, país y credenciales.
+   - Email de notificaciones.
+5. Crear las empresas y conductores que se necesiten y asignar pasajeros a cada empresa.
+
+Si se usa Google Maps, crear una API Key en Google Cloud habilitando:
+
 - Maps JavaScript API
+- Places API
+- Distance Matrix API
 
-Paso 2, cargar la API Key en menu Admin de Wordpress Viajes > Ajustes
+Si se usa OpenStreetMap, no hace falta configurar ninguna clave: el plugin usa Leaflet local y los servicios públicos de Nominatim y OSRM configurables desde los ajustes.
 
-## Roadmap
+---
 
-### Etapa 1
-- Bug high, importe no queda guardado de una
-- fix high, Chequear que solo los usuarios puedan ver sus propios viajes
+## Requisitos
 
-	
-### Update
-- Bug, solo se muestran pasajeros de las empresas seleccionadas
+- WordPress 6.0 o superior.
+- PHP 7.4 o superior.
+- Permiso de administrador para configurar el plugin.
+- Opcional: una API Key de Google Maps si se elige ese proveedor.
+- Tema recomendado: **Astra** (el plugin funciona con otros temas, pero se integra mejor con los colores y estilos de Astra).
 
-Enviado
-- Update, Ahora el Importe por KM es un valor general, que se puede guardar desde Menu Viajes > Submenu Ajustes
-- Update, cuando una empresa crea un viaje, se envia un email a la casilla de Notificaciones
-- Update, La casilla de Notificaciones se define desde Menu Viajes > Submenu Ajustes
-- Update, Rol Empresa puede ver editar sus propios viajes, no asi los creados por el Admin
-- Update, Al crear viaje el metabox Gastos extra solo visible por Admin
-- Update, Al crear viaje el campo Importe x km solo editable por Admin
-- Update, Al crear viaje el campo conductor solo visible por Admin
-- Update, Al crear viaje el campo Estado solo puede editar el Admin
-- Update, Menu Mis viajes solo se muestra al Conductor
-- Bug, asuntos de email correctos
-- Bug, Mis viajes para conductores, Importe total columna oculta
-- Bug, distancia solo se guarda cuando hay $ km. Ahora que siempre hay un km no pasa mas
-- Logo en el Iniciar sesion
-- Pagina visible solo para logueados
-- Foto perfiles
-- Historial viaje para chofer
-- Añadir importe al pasajero, Nota estimado
-- Sin empresa asignada bug
-- Un solo template con condicionales
-- Instalar Google Maps en vez del actual,  ya que es un grupo muy reducido, el personal que va a utilizar el sistema. Estuve haciendo un recuento de los viajes, y entre las 3 empresas que me pedirían los traslados en esta página, no superan los 300 viajes mensuales
-- Faltaría que al pasajero le aparezca el icono de whatsapp con el numero del chofer para que pueda hablar con é. (donde esta, cuanto le falta)
-- Cuando pones "publicar," a veces carga los peajes en el resultado final, a veces lo carga, a
-veces no lo carga ( Ver esto )
-- Que el sistema detecte que es un viaje corto (10 o 15 km) y le agregue un adicional de $35.000 (que este valor se pueda modificar). Daría unos 45000 mil (10.000 + 35.000) que es un viaje de Merlo a Caba , por ejemplo.
-- Intentar que el importe, desde la vista Chofer o Conductor, no se vea ningún importe, ya que hago una diferencia importante en el tema tarifario, (lo habíamos conversado).
-- Si se puede ver alguna foto del auto, tipo App Uber, una fotito de baja calidad poder subir el administrador, asi le aparece al pasajero cuando le confirmar que auto va, (si es muy difícil, lo hacemos mas adelante ).
-- Revisar: donde se está cargando el viaje, aparece "valor 1"
-- Borrar campo Auto
-- tabla de viajes
-- exportar csv
+---
 
-### Etapa 2
-- Login de frontend
-- Funciones para Pasajero
-- - solo frontend
-- - Perfil
-- - Dashboard
-- - Pasajero Login redirija al listado de viajes
-- Colores personalizados
-- Codigo de seguridad
-- Ver la opción de Abonar con Sistema Pago Link o Mercado Pago ( puede ser en una próxima etapa)
+## Capturas / demostración
+
+*(Agregar acá capturas del panel de administración, del listado de viajes y del detalle de viaje cuando estén disponibles.)*
+
+---
+
+## Próximas mejoras
+
+- **Notificaciones:** más eventos y plantillas de email personalizables.
+- **Mercado Pago Argentina:** cobro a empresas y seguimiento de pagos.
+
+---
+
+## Licencia
+
+GPLv2 o superior.
