@@ -336,11 +336,11 @@ function remiseria_viajes_export_rows( $viajes ) {
 			$importe = get_post_meta( $viaje_id, '_qv_importe_total', true );
 		}
 
-		// Formatear importe si existe
+		// Dejar el importe como número puro (sin '$' ni puntos de miles)
 		if ( $importe !== '' && is_numeric( $importe ) ) {
-			$importe = '$' . number_format( ceil( floatval( $importe ) ), 0, ',', '.' );
+			$importe = (int) ceil( floatval( $importe ) ); // Usa floatval($importe) si quieres conservar decimales
 		} else {
-			$importe = '-';
+			$importe = 0; // O '' si prefieres que la celda quede vacía
 		}
 
 		// Formatear fecha y hora
@@ -411,16 +411,26 @@ function remiseria_download_viajes_excel() {
 
 	echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 	echo '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' . "\n";
+	echo '<Styles>' . "\n";
+	echo '<Style ss:ID="Moneda">' . "\n";
+	echo '<NumberFormat ss:Format="&quot;$&quot;#,##0"/>' . "\n";
+	echo '</Style>' . "\n";
+	echo '</Styles>' . "\n";
 	echo '<Worksheet ss:Name="Viajes">' . "\n";
 	echo '<Table>' . "\n";
 
 	foreach ( $rows as $fila ) {
 		echo '<Row>' . "\n";
-		foreach ( $fila as $celda ) {
-			// Limpiar caracteres de control y escapar XML
-			$valor = preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $celda );
-			$valor = htmlspecialchars( $valor, ENT_QUOTES, 'UTF-8' );
-			echo '<Cell><Data ss:Type="String">' . $valor . '</Data></Cell>' . "\n";
+		foreach ( $fila as $indice => $celda ) {
+			if ( is_int( $celda ) || is_float( $celda ) || ( is_numeric( $celda ) && ! preg_match( '/^0\d+/', (string) $celda ) ) ) {
+				$style = ( $indice === 5 ) ? ' ss:StyleID="Moneda"' : '';
+				echo '<Cell' . $style . '><Data ss:Type="Number">' . $celda . '</Data></Cell>' . "\n";
+			} else {
+				// Limpiar caracteres de control y escapar XML para textos
+				$valor = preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $celda );
+				$valor = htmlspecialchars( $valor, ENT_QUOTES, 'UTF-8' );
+				echo '<Cell><Data ss:Type="String">' . $valor . '</Data></Cell>' . "\n";
+			}
 		}
 		echo '</Row>' . "\n";
 	}
