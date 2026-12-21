@@ -1,10 +1,18 @@
 # Quiero Viajes
 
+[![Version](https://img.shields.io/badge/version-0.5.8-blue.svg)](https://github.com/yaeru/QuieroViajes)
+[![WordPress](https://img.shields.io/badge/WordPress-%3E%3D%206.0-21759B?logo=wordpress&logoColor=white)](https://wordpress.org/)
+[![PHP](https://img.shields.io/badge/PHP-%3E%3D%207.4-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![License](https://img.shields.io/badge/license-GPLv2-green.svg)](LICENSE)
+[![Demo](https://img.shields.io/badge/demo-viajes.quierohacertuweb.com-brightgreen)](https://viajes.quierohacertuweb.com)
+
 Plugin de WordPress para la gestión de viajes corporativos y servicios de remis/traslados.
 
 Permite administrar viajes, pasajeros, conductores y empresas desde un solo lugar, con cálculo automático de distancias e importes, panel propio para cada rol en el frontend y soporte para Google Maps u OpenStreetMap.
 
 **Versión actual:** 0.5.8
+
+**Demo:** [viajes.quierohacertuweb.com](https://viajes.quierohacertuweb.com)
 
 ---
 
@@ -18,12 +26,17 @@ Permite administrar viajes, pasajeros, conductores y empresas desde un solo luga
 - Widgets de resumen en el escritorio de WordPress.
 - Historial y detalle de cada viaje.
 
-### Empresas, pasajeros y conductores
-- Roles propios: **Empresa**, **Pasajero** y **Conductor**.
-- Los usuarios de estos roles trabajan desde el **frontend**, sin acceder al escritorio de WordPress.
-- El administrador conserva el acceso completo al backend.
+### Roles y permisos
+
+| Rol | Dónde trabaja | Qué puede hacer |
+| --- | --- | --- |
+| **Administrador** | Backend de WordPress y frontend | Configura ajustes, tarifas, mapas y notificaciones. Gestiona empresas, pasajeros y conductores. Crea, edita, asigna y autoriza viajes. Ve todos los viajes, exporta a CSV/Excel y tiene un perfil de prueba en el frontend. |
+| **Empresa** | Solo frontend | Ve los viajes de su empresa y sus empleados. Crea viajes para sus empleados (quedan pendientes de autorización). Filtra viajes por período y consulta sus gastos. Edita su perfil. |
+| **Pasajero** | Solo frontend | Solicita viajes, consulta su historial y el detalle de cada viaje, y edita su perfil. No accede al backend. |
+| **Conductor** | Solo frontend | Ve únicamente los viajes asignados y autorizados (no los pendientes). Consulta recorrido, datos de contacto del pasajero y la empresa, y la foto del vehículo. No ve importes ni accede al backend. |
+
+- Los roles **Empresa**, **Pasajero** y **Conductor** no acceden a `wp-admin`: el plugin los redirige al frontend.
 - Cada empresa puede tener sus propios pasajeros/empleados asociados.
-- Las empresas pueden crear viajes para sus empleados y hacer seguimiento de los viajes de su empresa.
 
 ### Panel frontend por rol
 Un único conjunto de páginas del frontend muestra las opciones que corresponden a cada usuario:
@@ -113,9 +126,9 @@ Si se usa OpenStreetMap, no hace falta configurar ninguna clave: el plugin usa L
 
 ---
 
-## Capturas / demostración
+## Demo
 
-*(Agregar acá capturas del panel de administración, del listado de viajes y del detalle de viaje cuando estén disponibles.)*
+Podés probar el plugin en: **[viajes.quierohacertuweb.com](https://viajes.quierohacertuweb.com)**
 
 ---
 
