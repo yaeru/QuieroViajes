@@ -2,12 +2,41 @@
 	--qv-gap: 20px;
 	--qv-padding-sm: 15px;
 	--qv-padding-lg: 30px;
-	--qv-primary: #c14242;
-	--qv-dark: #333;
-	--qv-light: white;
-	--qv-muted: #e3e3e3;
-	--qv-radius: 10px;
+	--qv-radius: 12px;
+	--qv-radius-sm: 8px;
 	--qv-breakpoints-md: 981px;
+
+	/* Colores: variables globales de Astra con fallback propio */
+	--adinco-primary: var(--ast-global-color-0, #54B435);
+	--adinco-primary-hover: var(--ast-global-color-1, #379237);
+	--adinco-secondary: var(--ast-global-color-1, #379237);
+	--adinco-dark: var(--ast-global-color-2, #1F2933);
+	--adinco-text: var(--ast-global-color-3, #333333);
+	--adinco-light: var(--ast-global-color-4, #FFFFFF);
+	--adinco-surface: var(--ast-global-color-4, #FFFFFF);
+	--adinco-surface-alt: var(--ast-global-color-5, #F5F7F4);
+	--adinco-muted: var(--ast-global-color-5, #E3E3E3);
+	--adinco-border: var(--ast-global-color-5, #E3E3E3);
+	--adinco-accent: var(--ast-global-color-7, #FFD1BF);
+	--adinco-black: var(--ast-global-color-8, #222222);
+	--adinco-danger: var(--ast-global-color-0, #B3261E);
+	--adinco-success: var(--ast-global-color-1, #379237);
+
+	--qv-primary: var(--adinco-primary);
+	--qv-primary-hover: var(--adinco-primary-hover);
+	--qv-secondary: var(--adinco-secondary);
+	--qv-dark: var(--adinco-dark);
+	--qv-text: var(--adinco-text);
+	--qv-light: var(--adinco-light);
+	--qv-surface: var(--adinco-surface);
+	--qv-surface-alt: var(--adinco-surface-alt);
+	--qv-muted: var(--adinco-muted);
+	--qv-border: var(--adinco-border);
+	--qv-accent: var(--adinco-accent);
+	--qv-black: var(--adinco-black);
+	--qv-danger: var(--adinco-danger);
+	--qv-success: var(--adinco-success);
+	--qv-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 /* THEME */
 @media (min-width: 768px) {
@@ -54,17 +83,36 @@ p {
 	line-height: 1.5em;
 }
 .qv-btn {
-	padding: 5px 10px;
-	display: block;
-	border-radius: var(--qv-radius);
+	padding: 10px 16px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	border: 0;
+	cursor: pointer;
+	font-weight: 600;
+	line-height: 1.2;
+	border-radius: var(--qv-radius-sm);
 	background-color: var(--qv-primary);
 	text-align: center;
 	color: var(--qv-light);
+	text-decoration: none;
+	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.qv-btn:hover,
+.qv-btn:focus-visible,
+a.qv-btn:hover,
+a.qv-btn:focus-visible {
+	background-color: var(--qv-primary-hover);
+	color: var(--qv-light);
+	text-decoration: none;
 }
 
 #qvViajeDetalles {
+	width: 100%;
 	@media (min-width: 981px) {
-		grid-template-columns: 400px 1fr;
+		grid-template-columns: 400px minmax(0, 1fr);
 	}
 	.qv-card {
 		height: 100%;
@@ -78,7 +126,7 @@ p {
 .qv-chip+.qv-chip {
 	margin-top: 15px;
 	padding-top: 15px;
-	border-top: solid 1px var(--qv-muted);
+	border-top: solid 1px var(--qv-border);
 }
 .qv-chip-icon {
 	padding-left: 40px;
@@ -164,9 +212,9 @@ p {
 
 .qv-card {
 	padding: var(--qv-padding-lg) var(--qv-padding-sm);
-	background-color: white;
-	border: solid 1px var(--qv-muted);
-	border-radius: 10px;
+	background-color: var(--qv-surface);
+	border: solid 1px var(--qv-border);
+	border-radius: var(--qv-radius);
 }
 @media (min-width: 981px) {
 	.qv-card {
@@ -192,7 +240,7 @@ p {
 				border-radius: 100%;
 				img {
 					object-fit: cover;
-					background: red;
+					background: var(--qv-muted);
 					height: 70px;
 					width: 70px;
 				}
@@ -233,4 +281,1154 @@ p {
 			height: 100%;
 		}
 	}
+}
+/* ==========================================================================
+   Frontend de pasajeros (login, registro, mis viajes, solicitud, perfil)
+   Compatible con Astra: usa variables globales del tema con fallback propio.
+   ========================================================================== */
+.qv-front {
+	/*max-width: 1120px;*/
+	width: 100%;
+	margin: 2rem auto;
+	color: var(--qv-text);
+	font-size: 16px;
+	line-height: 1.55;
+}
+
+.qv-front *,
+.qv-front *::before,
+.qv-front *::after {
+	box-sizing: border-box;
+}
+
+.qv-front h1,
+.qv-front h2,
+.qv-front h3,
+.qv-front p {
+	margin-top: 0;
+}
+
+.qv-front a {
+	color: var(--qv-primary-hover);
+}
+
+.qv-front-card {
+	background-color: var(--qv-surface);
+	border: 1px solid var(--qv-border);
+	border-radius: var(--qv-radius);
+	box-shadow: var(--qv-shadow);
+	padding: 28px;
+	margin-bottom: 20px;
+}
+
+.qv-front-auth {
+	display: flex;
+	justify-content: center;
+	padding: 24px 0;
+}
+
+.qv-front-auth .qv-auth-card {
+	width: 100%;
+	max-width: 440px;
+}
+
+.qv-front-auth .qv-auth-card-wide {
+	max-width: 640px;
+}
+
+.qv-front-title {
+	font-size: clamp(1.7rem, 1.3rem + 1vw, 2.1rem);
+	line-height: 1.15;
+	margin: 0 0 8px;
+	color: var(--qv-dark);
+}
+
+.qv-front-subtitle {
+	margin: 0 0 20px;
+	color: var(--qv-text);
+	opacity: 0.82;
+}
+
+.qv-front-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 20px;
+}
+
+.qv-front-header .qv-front-subtitle {
+	margin-bottom: 0;
+}
+
+.qv-card-title {
+	font-size: 1.2rem;
+	line-height: 1.25;
+	margin: 0 0 16px;
+	color: var(--qv-dark);
+}
+
+.qv-card-title-separated {
+	margin-top: 26px;
+	padding-top: 20px;
+	border-top: 1px solid var(--qv-border);
+}
+
+/* Navegación de pasajero */
+.qv-front-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 24px;
+	padding: 8px;
+	background-color: var(--qv-surface);
+	border: 1px solid var(--qv-border);
+	border-radius: var(--qv-radius);
+}
+
+.qv-nav-link {
+	display: inline-flex;
+	align-items: center;
+	padding: 9px 16px;
+	border-radius: var(--qv-radius-sm);
+	color: var(--qv-text);
+	font-weight: 600;
+	text-decoration: none;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.qv-nav-link:hover {
+	background-color: var(--qv-surface-alt);
+	color: var(--qv-dark);
+}
+
+.qv-nav-link.is-active {
+	background-color: var(--qv-primary);
+	color: var(--qv-light);
+}
+
+.qv-nav-logout {
+	margin-left: auto;
+	color: var(--qv-primary-hover);
+}
+
+/* Avisos */
+.qv-notice {
+	margin: 0 0 18px;
+	padding: 12px 16px;
+	border-radius: var(--qv-radius-sm);
+	border: 1px solid transparent;
+	border-left-width: 4px;
+	background-color: var(--qv-surface-alt);
+	color: var(--qv-dark);
+}
+
+.qv-notice ul {
+	margin: 0;
+	padding-left: 18px;
+}
+
+.qv-notice-success {
+	background-color: color-mix(in srgb, var(--qv-success) 10%, var(--qv-surface));
+	border-color: var(--qv-success);
+}
+
+.qv-notice-error {
+	background-color: color-mix(in srgb, var(--qv-danger) 8%, var(--qv-surface));
+	border-color: var(--qv-danger);
+}
+
+.qv-notice-info {
+	background-color: color-mix(in srgb, var(--qv-primary) 10%, var(--qv-surface));
+	border-color: var(--qv-primary);
+}
+
+/* Botones */
+.qv-front .qv-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 11px 20px;
+	border: 1px solid transparent;
+	border-radius: var(--qv-radius-sm);
+	font-weight: 600;
+	font-size: 0.95rem;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.qv-front .qv-btn-primary {
+	background-color: var(--qv-primary);
+	color: var(--qv-light);
+}
+
+.qv-front .qv-btn-primary:hover,
+.qv-front .qv-btn-primary:focus-visible {
+	background-color: var(--qv-primary-hover);
+	color: var(--qv-light);
+}
+
+.qv-front .qv-btn-secondary {
+	background-color: transparent;
+	color: var(--qv-primary-hover);
+	border-color: var(--qv-primary);
+}
+
+.qv-front .qv-btn-secondary:hover,
+.qv-front .qv-btn-secondary:focus-visible {
+	background-color: var(--qv-primary);
+	color: var(--qv-light);
+}
+
+/* Formularios */
+.qv-form {
+	margin: 0;
+}
+
+.qv-field {
+	margin-bottom: 16px;
+}
+
+.qv-field label {
+	display: block;
+	margin-bottom: 6px;
+	font-weight: 600;
+	font-size: 0.92rem;
+	color: var(--qv-dark);
+}
+
+.qv-field input[type="text"],
+.qv-field input[type="email"],
+.qv-field input[type="password"],
+.qv-field input[type="date"],
+.qv-field input[type="time"],
+.qv-field input[type="tel"],
+.qv-field select,
+.qv-field textarea {
+	width: 100%;
+	padding: 10px 12px;
+	font-size: 0.97rem;
+	line-height: 1.4;
+	color: var(--qv-dark);
+	background-color: var(--qv-surface);
+	border: 1px solid var(--qv-border);
+	border-radius: var(--qv-radius-sm);
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qv-field input:focus,
+.qv-field select:focus,
+.qv-field textarea:focus {
+	outline: none;
+	border-color: var(--qv-primary);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--qv-primary) 20%, transparent);
+}
+
+.qv-field input:disabled {
+	background-color: var(--qv-surface-alt);
+	color: var(--qv-text);
+	opacity: 0.75;
+}
+
+.qv-field textarea {
+	min-height: 96px;
+	resize: vertical;
+}
+
+.qv-optional {
+	font-weight: 400;
+	color: var(--qv-text);
+	opacity: 0.75;
+}
+
+.qv-form-grid {
+	display: grid;
+	gap: 0 16px;
+}
+
+.qv-form-grid-2 {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.qv-form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 20px;
+}
+
+.qv-auth-links {
+	margin: 18px 0 0;
+	font-size: 0.9rem;
+	text-align: center;
+}
+
+.qv-auth-links span {
+	margin: 0 6px;
+	opacity: 0.5;
+}
+
+/* Autocompletado de direcciones */
+.qv-autocomplete-field {
+	position: relative;
+}
+
+.qv-front-suggestions {
+	position: absolute;
+	z-index: 30;
+	top: 100%;
+	left: 0;
+	right: 0;
+	margin: 4px 0 0;
+	padding: 4px 0;
+	list-style: none;
+	background-color: var(--qv-surface);
+	border: 1px solid var(--qv-border);
+	border-radius: var(--qv-radius-sm);
+	box-shadow: var(--qv-shadow);
+	max-height: 260px;
+	overflow-y: auto;
+}
+
+.qv-front-suggestions li {
+	padding: 9px 12px;
+	font-size: 0.9rem;
+	cursor: pointer;
+	line-height: 1.35;
+}
+
+.qv-front-suggestions li:hover {
+	background-color: var(--qv-surface-alt);
+}
+
+/* Estadísticas */
+.qv-stats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 16px;
+	margin-bottom: 24px;
+}
+
+.qv-stat-card {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 18px 20px;
+	background-color: var(--qv-surface);
+	border: 1px solid var(--qv-border);
+	border-radius: var(--qv-radius);
+}
+
+.qv-stat-value {
+	font-size: 1.8rem;
+	font-weight: 700;
+	line-height: 1.1;
+	color: var(--qv-primary-hover);
+}
+
+.qv-stat-label {
+	font-size: 0.85rem;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var(--qv-text);
+	opacity: 0.78;
+}
+
+/* Listado de viajes */
+.qv-trip-list {
+	display: grid;
+	gap: 16px;
+}
+
+.qv-trip-card {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	padding: 22px 24px;
+	background-color: var(--qv-surface);
+	border: 1px solid var(--qv-border);
+	border-radius: var(--qv-radius);
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qv-trip-card:hover {
+	border-color: var(--qv-primary);
+	box-shadow: var(--qv-shadow);
+}
+
+.qv-trip-main {
+	flex: 1 1 320px;
+	min-width: 0;
+}
+
+.qv-trip-top {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+
+.qv-trip-id {
+	font-size: 0.8rem;
+	opacity: 0.65;
+}
+
+.qv-trip-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 8px;
+	font-size: 1.08rem;
+	line-height: 1.35;
+	color: var(--qv-dark);
+}
+
+.qv-trip-arrow {
+	color: var(--qv-primary-hover);
+}
+
+.qv-trip-meta {
+	margin: 0 0 4px;
+	font-size: 0.9rem;
+	color: var(--qv-text);
+	opacity: 0.82;
+}
+
+.qv-trip-side {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 10px;
+	flex: 0 0 auto;
+}
+
+.qv-trip-price {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	margin: 0;
+	line-height: 1.25;
+}
+
+.qv-trip-price-label {
+	font-size: 0.75rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.7;
+}
+
+.qv-trip-price strong {
+	font-size: 1.15rem;
+	color: var(--qv-dark);
+}
+
+/* Estados */
+.qv-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px 10px;
+	border-radius: 999px;
+	font-size: 0.78rem;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: 0.02em;
+	background-color: var(--qv-surface-alt);
+	color: var(--qv-dark);
+	border: 1px solid var(--qv-border);
+}
+
+.qv-badge.qv-estado-pendiente {
+	background-color: color-mix(in srgb, #f59e0b 16%, var(--qv-surface));
+	border-color: #f59e0b;
+	color: var(--qv-dark);
+}
+
+.qv-badge.qv-estado-programado {
+	background-color: color-mix(in srgb, #3b82f6 14%, var(--qv-surface));
+	border-color: #3b82f6;
+	color: var(--qv-dark);
+}
+
+.qv-badge.qv-estado-curso {
+	background-color: color-mix(in srgb, var(--qv-primary) 16%, var(--qv-surface));
+	border-color: var(--qv-primary);
+	color: var(--qv-dark);
+}
+
+.qv-badge.qv-estado-finalizado {
+	background-color: color-mix(in srgb, var(--qv-success) 14%, var(--qv-surface));
+	border-color: var(--qv-success);
+	color: var(--qv-dark);
+}
+
+.qv-badge.qv-estado-cancelado {
+	background-color: color-mix(in srgb, var(--qv-danger) 10%, var(--qv-surface));
+	border-color: var(--qv-danger);
+	color: var(--qv-dark);
+}
+
+.qv-empty-state {
+	text-align: center;
+	padding: 44px 24px;
+}
+
+.qv-empty-state h2 {
+	margin: 0 0 8px;
+	font-size: 1.25rem;
+	color: var(--qv-dark);
+}
+
+.qv-empty-state p {
+	margin: 0 0 20px;
+	opacity: 0.8;
+}
+
+/* Solicitud de viaje */
+.qv-request-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 340px;
+	gap: 20px;
+	align-items: start;
+}
+
+.qv-request-layout .qv-front-card {
+	margin-bottom: 0;
+}
+
+.qv-request-empresa {
+	margin: 6px 0 0;
+	font-size: 0.9rem;
+	opacity: 0.85;
+}
+
+.qv-estimate-card {
+	position: sticky;
+	top: 24px;
+	padding: 24px;
+	background-color: var(--qv-surface);
+}
+
+.qv-estimate-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 0;
+	border-bottom: 1px solid var(--qv-border);
+}
+
+.qv-estimate-row span {
+	font-size: 0.85rem;
+	opacity: 0.8;
+}
+
+.qv-estimate-row strong {
+	font-size: 1.05rem;
+	color: var(--qv-dark);
+}
+
+.qv-estimate-note {
+	margin: 12px 0 0;
+	font-size: 0.82rem;
+	line-height: 1.45;
+	opacity: 0.78;
+}
+
+/* Perfil */
+.qv-profile-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 300px;
+	gap: 20px;
+	align-items: start;
+}
+
+.qv-profile-layout .qv-front-card {
+	margin-bottom: 0;
+}
+
+.qv-profile-side {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 6px;
+	padding: 28px 24px;
+}
+
+.qv-profile-avatar {
+	border-radius: 50%;
+	margin-bottom: 8px;
+	object-fit: cover;
+}
+
+.qv-profile-name {
+	margin: 0;
+	font-size: 1.15rem;
+	color: var(--qv-dark);
+}
+
+.qv-profile-email,
+.qv-profile-empresa {
+	margin: 0;
+	font-size: 0.88rem;
+	opacity: 0.8;
+	overflow-wrap: anywhere;
+}
+
+.qv-profile-side .qv-btn {
+	margin-top: 14px;
+	width: 100%;
+}
+
+.qv-front-nav + .qv-front-card .qv-front-title {
+	margin-top: 0;
+}
+
+@media (max-width: 900px) {
+	.qv-request-layout,
+	.qv-profile-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.qv-estimate-card {
+		position: static;
+		order: -1;
+	}
+
+	.qv-profile-side {
+		order: -1;
+	}
+}
+
+@media (max-width: 640px) {
+	.qv-front-card {
+		padding: 20px 16px;
+	}
+
+	.qv-stats {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.qv-form-grid-2 {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.qv-front-nav {
+		gap: 4px;
+		padding: 6px;
+	}
+
+	.qv-nav-link {
+		padding: 8px 12px;
+		font-size: 0.9rem;
+	}
+
+	.qv-nav-logout {
+		margin-left: 0;
+	}
+
+	.qv-trip-card {
+		padding: 18px 16px;
+	}
+
+	.qv-trip-side {
+		align-items: flex-start;
+		width: 100%;
+	}
+
+	.qv-trip-price {
+		align-items: flex-start;
+	}
+}
+
+/* Rol y perfil de conductor */
+.qv-role-chip {
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
+	margin-left: 8px;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 0.72rem;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+	background-color: var(--qv-surface-alt);
+	color: var(--qv-primary-hover);
+	border: 1px solid var(--qv-primary);
+}
+
+.qv-radio-inline {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: 16px;
+	font-weight: 500;
+	font-size: 0.92rem;
+	color: var(--qv-dark);
+	cursor: pointer;
+}
+
+.qv-photo-current {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	margin-bottom: 12px;
+}
+
+.qv-vehicle-photo {
+	width: 160px;
+	max-width: 100%;
+	height: auto;
+	border-radius: var(--qv-radius-sm);
+	border: 1px solid var(--qv-border);
+	object-fit: cover;
+}
+
+.qv-nav-admin {
+	font-weight: 600;
+}
+
+/* Filtro de período y gastos (empresa) */
+.qv-period-filter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 18px;
+}
+
+.qv-period-label {
+	font-size: 0.76rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.7;
+	margin-right: 4px;
+}
+
+.qv-period-link {
+	display: inline-flex;
+	align-items: center;
+	padding: 7px 14px;
+	border: 1px solid var(--qv-border);
+	border-radius: 999px;
+	background-color: var(--qv-surface);
+	color: var(--qv-text);
+	font-size: 0.88rem;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.qv-period-link:hover,
+.qv-period-link:focus-visible {
+	border-color: var(--qv-primary);
+	color: var(--qv-primary-hover);
+}
+
+.qv-period-link.is-active {
+	background-color: var(--qv-primary);
+	border-color: var(--qv-primary);
+	color: var(--qv-light);
+}
+
+.qv-stats-4 {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.qv-stat-card-gastos {
+	background-color: color-mix(in srgb, var(--qv-primary) 6%, var(--qv-surface));
+	border-color: color-mix(in srgb, var(--qv-primary) 35%, var(--qv-border));
+}
+
+.qv-stat-card-gastos .qv-stat-value {
+	font-size: 1.5rem;
+	color: var(--qv-dark);
+}
+
+.qv-stat-note {
+	font-size: 0.78rem;
+	color: var(--qv-text);
+	opacity: 0.7;
+}
+
+/* Vista de un viaje en el frontend */
+.qv-viaje-page {	
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.qv-icon {
+	flex: 0 0 auto;
+	vertical-align: middle;
+}
+
+.qv-viaje-topbar {
+	margin-bottom: 12px;
+}
+
+.qv-viaje-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.9rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.qv-viaje-header {
+	padding: 24px 28px;
+}
+
+.qv-viaje-tags {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+
+.qv-viaje-title {
+	margin: 0 0 12px;
+	font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+	line-height: 1.25;
+	color: var(--qv-dark);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.qv-viaje-title-arrow {
+	display: inline-flex;
+	align-items: center;
+	color: var(--qv-primary);
+}
+
+.qv-viaje-meta-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 18px;
+}
+
+.qv-viaje-meta-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.9rem;
+	color: var(--qv-text);
+	opacity: 0.85;
+}
+
+.qv-viaje-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(320px, 42%);
+	gap: 20px;
+	align-items: start;
+}
+
+.qv-viaje-main,
+.qv-viaje-map-col {
+	min-width: 0;
+}
+
+.qv-viaje-main .qv-front-card {
+	margin-bottom: 16px;
+}
+
+.qv-viaje-map-card {
+	margin-bottom: 0;
+}
+
+.qv-card-title .qv-icon {
+	vertical-align: -3px;
+	margin-right: 4px;
+}
+
+.qv-viaje-route {
+	margin-bottom: 18px;
+}
+
+.qv-viaje-route-point {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 4px 0;
+}
+
+.qv-viaje-dot {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	margin-top: 5px;
+	flex: 0 0 auto;
+}
+
+.qv-viaje-dot-origin {
+	background-color: var(--qv-primary);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--qv-primary) 20%, transparent);
+}
+
+.qv-viaje-dot-dest {
+	background-color: var(--qv-dark);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--qv-dark) 12%, transparent);
+}
+
+.qv-viaje-route-line {
+	display: block;
+	width: 2px;
+	height: 18px;
+	margin-left: 5px;
+	background-color: var(--qv-border);
+}
+
+.qv-viaje-route-label {
+	display: block;
+	font-size: 0.72rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.65;
+	margin-bottom: 2px;
+}
+
+.qv-viaje-route-address {
+	margin: 0 !important;
+	font-weight: 600;
+	color: var(--qv-dark);
+	font-size: 1rem;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.qv-viaje-total {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 16px;
+	border-radius: var(--qv-radius-sm);
+	background-color: var(--qv-surface-alt);
+	border: 1px solid var(--qv-border);
+}
+
+.qv-viaje-total-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+	font-size: 0.9rem;
+}
+
+.qv-viaje-total-value {
+	font-size: 1.35rem;
+	color: var(--qv-primary-hover);
+	white-space: nowrap;
+}
+
+.qv-viaje-note {
+	margin: 8px 0 0 !important;
+	font-size: 0.78rem;
+	opacity: 0.7;
+}
+
+.qv-viaje-observaciones p {
+	margin: 0 !important;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+
+.qv-viaje-people {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+}
+
+.qv-viaje-people .qv-viaje-person {
+	margin-bottom: 0;
+}
+
+.qv-viaje-person-body {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-bottom: 14px;
+}
+
+.qv-viaje-avatars {
+	display: flex;
+	gap: 8px;
+	flex: 0 0 auto;
+}
+
+.qv-viaje-avatar {
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	object-fit: cover;
+	border: 1px solid var(--qv-border);
+	background-color: var(--qv-surface-alt);
+}
+
+.qv-viaje-avatar-vehicle {
+	border-radius: var(--qv-radius-sm);
+}
+
+.qv-viaje-person-info {
+	min-width: 0;
+}
+
+.qv-viaje-person-name {
+	margin: 0 !important;
+	font-weight: 700;
+	color: var(--qv-dark);
+	font-size: 1rem;
+	overflow-wrap: anywhere;
+}
+
+.qv-viaje-person-sub {
+	margin: 2px 0 0 !important;
+	font-size: 0.85rem;
+	opacity: 0.8;
+	overflow-wrap: anywhere;
+}
+
+.qv-viaje-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.qv-viaje-actions .qv-btn {
+	flex: 1 1 auto;
+	margin: 0;
+}
+
+.qv-viaje-map {
+	width: 100%;
+	height: 420px;
+	border-radius: var(--qv-radius-sm);
+	overflow: hidden;
+	border: 1px solid var(--qv-border);
+	background-color: var(--qv-surface-alt);
+	z-index: 0;
+}
+
+/* Pines personalizados A (origen) / B (destino) en Leaflet */
+.qv-map-pin-icon {
+	background: transparent;
+	border: 0;
+}
+
+.qv-map-pin {
+	line-height: 0;
+}
+
+.qv-map-pin svg {
+	display: block;
+	filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.28));
+}
+
+.qv-viaje-map-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	min-height: 240px;
+	padding: 24px;
+	text-align: center;
+	background-color: var(--qv-surface-alt);
+	border: 1px dashed var(--qv-border);
+	border-radius: var(--qv-radius-sm);
+}
+
+.qv-viaje-map-empty p {
+	margin: 0 !important;
+	font-size: 0.9rem;
+	opacity: 0.8;
+}
+
+.qv-viaje-empty {
+	margin: 0 !important;
+	font-size: 0.9rem;
+	opacity: 0.75;
+}
+
+@media (max-width: 900px) {
+	.qv-viaje-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.qv-viaje-map {
+		height: 320px;
+	}
+
+	.qv-stats-4 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 640px) {
+	.qv-viaje-page {
+		margin-top: 12px;
+		margin-bottom: 12px;
+	}
+
+	.qv-viaje-header {
+		padding: 18px 16px;
+	}
+
+	.qv-viaje-title {
+		font-size: 1.3rem;
+	}
+
+	.qv-viaje-people {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.qv-viaje-map {
+		height: 280px;
+	}
+
+	.qv-viaje-total {
+		flex-wrap: wrap;
+	}
+
+	.qv-stats-4 {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.qv-viaje-actions {
+		flex-direction: column;
+	}
+
+	.qv-viaje-actions .qv-btn {
+		width: 100%;
+	}
+}
+
+/* Override del subrayado de enlaces de Astra en el frontend del plugin */
+.ast-single-post .entry-content .qv-front a,
+.ast-single-post .entry-content .qv-viaje-page a,
+.ast-single-post .entry-content a.qv-btn,
+.ast-comment-content .qv-front a,
+.ast-comment-content .qv-viaje-page a {
+	text-decoration: none;
+	box-shadow: none;
+}
+
+.ast-single-post .entry-content .qv-front a:hover,
+.ast-single-post .entry-content .qv-viaje-page a:hover,
+.ast-single-post .entry-content a.qv-btn:hover {
+	text-decoration: none;
 }

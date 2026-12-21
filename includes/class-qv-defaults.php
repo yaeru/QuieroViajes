@@ -4,7 +4,8 @@ if (!defined('ABSPATH')) exit;
 class QV_Default_Values {
 
     public function __construct() {
-        add_action('save_post_viaje', [$this, 'set_default_importe_km'], 10, 3);
+        /* Prioridad 20: corre después de QV_Admin::save_viaje (que guarda empresa/importe) */
+        add_action('save_post_viaje', [$this, 'set_default_importe_km'], 20, 3);
     }
 
     public function set_default_importe_km($post_id, $post, $update) {
@@ -18,11 +19,16 @@ class QV_Default_Values {
         // si ya tiene valor, no tocarlo
         if (get_post_meta($post_id, '_qv_importe_km', true) !== '') return;
 
-        // traer el valor por defecto desde ajustes
-        $default = get_option('qv_importe_km_default', 0);
+        // tarifa de la empresa si tiene una propia; si no, el valor por defecto de ajustes
+        $empresa_id = intval(get_post_meta($post_id, '_qv_empresa', true));
+        $importe_km = $empresa_id ? get_user_meta($empresa_id, 'importe_km_empresa', true) : '';
+
+        if ($importe_km === '' || $importe_km === null) {
+            $importe_km = QV_Settings_Page::get('importe_km_default');
+        }
 
         // guardar meta
-        update_post_meta($post_id, '_qv_importe_km', $default);
+        update_post_meta($post_id, '_qv_importe_km', max(0, floatval(str_replace(',', '.', (string) $importe_km))));
     }
 }
 

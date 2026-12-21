@@ -3,7 +3,7 @@
  * Plugin Name: Quiero Viajes
  * Plugin URI: https://quierohacertuweb.com
  * Description: Gestión de viajes con detalles, origen/destino y cálculo de importes.
- * Version: 0.2.5
+ * Version: 0.5.7
  * Author: Yael Duckwen
  * Author URI: https://quierohacertuweb.com/
  * Text Domain: quiero-viajes
@@ -17,33 +17,49 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'QV_PATH', plugin_dir_path( __FILE__ ) );
 define( 'QV_URL', plugin_dir_url( __FILE__ ) );
+define( 'QV_VERSION', '0.5.7' );
 
 // Cargar archivos principales
 require_once QV_PATH . 'includes/class-qv-cpt.php';
 require_once QV_PATH . 'admin/class-qv-admin.php';
+require_once QV_PATH . 'admin/class-qv-admin-menu.php';
+require_once QV_PATH . 'admin/class-qv-admin-usuarios.php';
 require_once QV_PATH . 'admin/class-qv-frontend.php';
 
 // Dentro de quiero-viajes.php
 require_once QV_PATH . 'includes/class-qv-defaults.php';
+require_once QV_PATH . 'includes/qv-email.php';
 require_once QV_PATH . 'includes/class-qv-emails.php';
 require_once QV_PATH . 'includes/class-qv-email-admin-templates.php';
 require_once QV_PATH . 'includes/class-qv-email-templates.php';
 require_once QV_PATH . 'includes/class-qv-viajes-utils.php';
 require_once QV_PATH . 'includes/class-qv-tablas.php';
 require_once QV_PATH . 'includes/class-qv-settings.php';
+require_once QV_PATH . 'includes/class-qv-map-provider.php';
 require_once QV_PATH . 'includes/class-qv-conductores.php';
 require_once QV_PATH . 'includes/class-qv-usuarios.php';
+require_once QV_PATH . 'includes/class-qv-frontend-app.php';
 require_once QV_PATH . 'includes/class-qv-templates.php';
 require_once QV_PATH . 'includes/class-qv-dashboard-widgets.php';
 
 
 /* SOLO USUARIOS VEN LA WEB */
 function restringir_acceso_solo_usuarios() {
-    if ( !is_user_logged_in() && !is_page('login') ) {
-        // Redirige a la página de inicio de sesión si no están logueados
-        wp_redirect( wp_login_url() );
-        exit;
+    if ( is_user_logged_in() ) {
+        return;
     }
+    // Permitir login y registro de pasajeros sin sesión
+    if ( is_page( [ 'ingresar', 'registro' ] ) ) {
+        return;
+    }
+
+    $login_url = QV_Frontend_App::page_url( 'ingresar' );
+    $host      = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
+    $uri       = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+    $actual    = $host ? set_url_scheme( 'http://' . $host . $uri ) : home_url( '/' );
+
+    wp_safe_redirect( add_query_arg( 'redirect_to', $actual, $login_url ) );
+    exit;
 }
 add_action( 'template_redirect', 'restringir_acceso_solo_usuarios' );
 
@@ -74,41 +90,7 @@ function qv_enqueue_frontend_styles() {
 		);
 	}
 }
-add_action( 'wp_enqueue_scripts', 'qv_enqueue_frontend_styles' );
-
-// Cargar estilos solo en el backend (área de administración)
-function qv_enqueue_admin_styles( $hook ) {
-    global $post_type;
-
-    // Solo cargar en el CPT viaje
-    if ( $post_type === 'viaje' ) {
-
-        // CSS existente
-        wp_enqueue_style(
-            'qv-admin-style',
-            plugin_dir_url( __FILE__ ) . 'assets/css/admin.css',
-            array(),
-            filemtime( plugin_dir_path( __FILE__ ) . 'assets/css/admin.css' )
-        );
-
-        // JS nuevo (tu archivo existente qv-admin.js)
-        wp_enqueue_script(
-            'qv-admin-js',
-            plugin_dir_url( __FILE__ ) . 'assets/js/qv-admin.js',
-            array('jquery'),
-            filemtime( plugin_dir_path( __FILE__ ) . 'assets/js/qv-admin.js' ),
-            true
-        );
-
-        // Pasar variables a JS
-        wp_localize_script('qv-admin-js', 'qvAjax', [
-            'ajaxurl' => admin_url('admin-ajax.php'),
-            'nonce'   => wp_create_nonce('qv_filtrar_pasajeros'),
-        ]);
-    }
-}
-add_action( 'admin_enqueue_scripts', 'qv_enqueue_admin_styles' );
-
+add_action( 'wp_enqueue_scripts', 'qv_enqueue_frontend_styles', 20 );
 
 // Inicializar plugin
 function qv_init_plugin() {
@@ -116,19 +98,28 @@ function qv_init_plugin() {
 	$cpt = new QV_CPT();
 	$cpt->register();
 
-    // Solo en admin (metaboxes, gestión de usuarios, etc.)
+	// Roles y capacidades (también en frontend, para el registro de pasajeros)
+	$qv_usuarios = new QV_Usuarios();
+	$qv_usuarios->init();
+
+	// Frontend de pasajeros (login, registro, dashboard, solicitud, perfil)
+	$qv_frontend_app = new QV_Frontend_App();
+	$qv_frontend_app->init();
+
+	$qv_conductores = new QV_Conductores();
+	$qv_conductores->init();
+
+	// Proveedor de mapas (Google Maps u OpenStreetMap)
+	QV_Map_Provider::init();
+
+    // Solo en admin (metaboxes, menús, ajustes, etc.)
 	if ( is_admin() ) {
 		$admin = new QV_Admin();
 		$admin->init();
 
-		$qv_conductores = new QV_Conductores();
-		$qv_conductores->init();
-
-		$qv_usuarios = new QV_Usuarios();
-		$qv_usuarios->init();
-	}
-	if ( is_admin() ) {
 		new QV_Settings_Page();
+		new QV_Admin_Menu();
+		new QV_Admin_Usuarios();
 		new QV_Dashboard_Widgets();
 	}
 

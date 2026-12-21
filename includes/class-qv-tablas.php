@@ -128,7 +128,7 @@ class QV_Tablas {
 				if ( $usuario ) {
 					printf(
 						'<option value="%d" %s>%s</option>',
-						$usuario->ID,
+						esc_attr( $usuario->ID ),
 						selected( $empresa_actual, $usuario->ID, false ),
 						esc_html( $usuario->display_name )
 					);
@@ -150,7 +150,7 @@ class QV_Tablas {
 				'<option value="%s" %s>%s</option>',
 				esc_attr( $estado ),
 				selected( $estado_actual, $estado, false ),
-				ucfirst( $estado )
+				esc_html( ucfirst( $estado ) )
 			);
 		}
 		echo '</select>';
@@ -166,7 +166,7 @@ class QV_Tablas {
 				'<option value="%s" %s>%s</option>',
 				esc_attr( $forma ),
 				selected( $pago_actual, $forma, false ),
-				ucfirst( $forma )
+				esc_html( ucfirst( $forma ) )
 			);
 		}
 		echo '</select>';
@@ -369,9 +369,10 @@ function remiseria_viajes_export_rows( $viajes ) {
 
 // Función para generar el archivo CSV y forzar su descarga
 function remiseria_download_viajes_csv() {
-	if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'empresa' ) ) {
-		return;
+	if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'edit_viajes' ) ) {
+		wp_die( 'Acceso denegado', 403 );
 	}
+	check_admin_referer( 'qv_export_viajes', 'qv_nonce' );
 
 	$viajes = remiseria_get_viajes_export();
 	$rows   = remiseria_viajes_export_rows( $viajes );
@@ -389,15 +390,15 @@ function remiseria_download_viajes_csv() {
 	foreach ( $rows as $fila ) {
 		fputcsv( $output, $fila, ',', '"' );
 	}
-	fclose( $output );
 	exit;
 }
 
 // Función para generar el archivo Excel (SpreadsheetML/XML) y forzar su descarga
 function remiseria_download_viajes_excel() {
-	if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'empresa' ) ) {
-		return;
+	if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'edit_viajes' ) ) {
+		wp_die( 'Acceso denegado', 403 );
 	}
+	check_admin_referer( 'qv_export_viajes', 'qv_nonce' );
 
 	$viajes = remiseria_get_viajes_export();
 	$rows   = remiseria_viajes_export_rows( $viajes );
@@ -423,13 +424,15 @@ function remiseria_download_viajes_excel() {
 		echo '<Row>' . "\n";
 		foreach ( $fila as $indice => $celda ) {
 			if ( is_int( $celda ) || is_float( $celda ) || ( is_numeric( $celda ) && ! preg_match( '/^0\d+/', (string) $celda ) ) ) {
-				$style = ( $indice === 5 ) ? ' ss:StyleID="Moneda"' : '';
-				echo '<Cell' . $style . '><Data ss:Type="Number">' . $celda . '</Data></Cell>' . "\n";
+				if ( 5 === $indice ) {
+					echo '<Cell ss:StyleID="Moneda"><Data ss:Type="Number">' . esc_html( (string) $celda ) . '</Data></Cell>' . "\n";
+				} else {
+					echo '<Cell><Data ss:Type="Number">' . esc_html( (string) $celda ) . '</Data></Cell>' . "\n";
+				}
 			} else {
 				// Limpiar caracteres de control y escapar XML para textos
 				$valor = preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $celda );
-				$valor = htmlspecialchars( $valor, ENT_QUOTES, 'UTF-8' );
-				echo '<Cell><Data ss:Type="String">' . $valor . '</Data></Cell>' . "\n";
+				echo '<Cell><Data ss:Type="String">' . esc_html( $valor ) . '</Data></Cell>' . "\n";
 			}
 		}
 		echo '</Row>' . "\n";
@@ -466,8 +469,9 @@ function remiseria_add_export_buttons() {
 			$query_args['m'] = sanitize_text_field( $_GET['m'] );
 		}
 
-		$csv_args   = array_merge( $query_args, array( 'action' => 'remiseria_download_csv' ) );
-		$excel_args = array_merge( $query_args, array( 'action' => 'remiseria_download_excel' ) );
+		$nonce      = wp_create_nonce( 'qv_export_viajes' );
+		$csv_args   = array_merge( $query_args, array( 'action' => 'remiseria_download_csv', 'qv_nonce' => $nonce ) );
+		$excel_args = array_merge( $query_args, array( 'action' => 'remiseria_download_excel', 'qv_nonce' => $nonce ) );
 
 		$csv_url   = add_query_arg( $csv_args, admin_url( 'admin-ajax.php' ) );
 		$excel_url = add_query_arg( $excel_args, admin_url( 'admin-ajax.php' ) );

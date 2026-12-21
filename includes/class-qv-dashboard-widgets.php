@@ -137,7 +137,7 @@ class QV_Dashboard_Widgets {
 	 */
 	public function render_resumen_mes() {
 		$mes_actual   = current_time( 'Y-m' );
-		$mes_anterior = date( 'Y-m', strtotime( '-1 month', current_time( 'timestamp' ) ) );
+		$mes_anterior = gmdate( 'Y-m', strtotime( '-1 month', current_time( 'timestamp' ) ) );
 
 		$actual   = $this->stats_mes( $mes_actual );
 		$anterior = $this->stats_mes( $mes_anterior );
@@ -177,8 +177,8 @@ class QV_Dashboard_Widgets {
 			<div class="qv-fila" style="border-bottom:0;">
 				<span>vs <?php echo esc_html( $etiqueta_anterior ); ?></span>
 				<span>
-					Ganancias <?php echo $this->badge_cambio( $dif_ganancias ); ?>
-					<span class="qv-dash-sub">· Viajes <?php echo $this->badge_cambio( $dif_total ); ?></span>
+					Ganancias <?php echo wp_kses( $this->badge_cambio( $dif_ganancias ), [ 'span' => [ 'class' => [], 'style' => [] ] ] ); ?>
+					<span class="qv-dash-sub">· Viajes <?php echo wp_kses( $this->badge_cambio( $dif_total ), [ 'span' => [ 'class' => [], 'style' => [] ] ] ); ?></span>
 				</span>
 			</div>
 		</div>
@@ -324,12 +324,12 @@ class QV_Dashboard_Widgets {
 		$metrica = ( $metrica === 'ganancias' ) ? 'ganancias' : 'viajes';
 
 		$hoy    = current_time( 'Y-m-d' );
-		$inicio = date( 'Y-m-d', strtotime( '-' . ( $dias - 1 ) . ' days', current_time( 'timestamp' ) ) );
+		$inicio = gmdate( 'Y-m-d', strtotime( '-' . ( $dias - 1 ) . ' days', current_time( 'timestamp' ) ) );
 
 		// Inicializar conteo y ganancias por día
 		$por_dia = [];
 		for ( $i = 0; $i < $dias; $i++ ) {
-			$fecha = date( 'Y-m-d', strtotime( '-' . $i . ' days', current_time( 'timestamp' ) ) );
+			$fecha = gmdate( 'Y-m-d', strtotime( '-' . $i . ' days', current_time( 'timestamp' ) ) );
 			$por_dia[ $fecha ] = [ 'c' => 0, 'g' => 0.0 ];
 		}
 

@@ -118,7 +118,7 @@ class QV_Conductores {
 							$empresa_nombre = '-';
 							if ( $empresa_id ) {
 								$user_empresa = get_user_by( 'id', intval( $empresa_id ) );
-								if ( $user_empresa ) $empresa_nombre = esc_html( $user_empresa->display_name );
+								if ( $user_empresa ) $empresa_nombre = $user_empresa->display_name;
 							}
 							// $importe_display = '-';
 							// if ( $importe !== '' && is_numeric( $importe ) ) {
@@ -130,8 +130,7 @@ class QV_Conductores {
 								<td><a href="<?php echo esc_url( $permalink ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $titulo ); ?></a></td>
 								<td><?php echo $estado ? esc_html( ucfirst( $estado ) ) : '-'; ?></td>
 								<td><?php echo esc_html( $fecha_programada ); ?></td>
-								<td><?php echo $empresa_nombre; ?></td>
-								<!-- <td><?php echo $importe_display; ?></td> -->
+								<td><?php echo esc_html( $empresa_nombre ); ?></td>
 								<td><?php echo $forma_pago ? esc_html( ucfirst( $forma_pago ) ) : '-'; ?></td>
 							</tr>
 						<?php endforeach; ?>

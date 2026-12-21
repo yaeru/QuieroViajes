@@ -75,3 +75,32 @@
 		font-size: 1.5em;
 	}
 }
+
+/* Sugerencias de direcciones para OpenStreetMap (Nominatim) */
+.qv-osm-suggestions {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	z-index: 1000;
+	width: 100%;
+	max-width: 400px;
+	max-height: 220px;
+	overflow-y: auto;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	background: #fff;
+	border: 1px solid #8c8f94;
+	border-top: 0;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+}
+.qv-osm-suggestions li {
+	margin: 0;
+	padding: 6px 10px;
+	cursor: pointer;
+	font-size: 13px;
+	line-height: 1.35;
+}
+.qv-osm-suggestions li:hover {
+	background: #f0f0f1;
+}

@@ -5,6 +5,7 @@ class QV_Usuarios {
 
 	public function init() {
 		add_action('init', [ $this, 'crear_roles' ] );
+		add_action('init', [ $this, 'asegurar_capabilities' ] );
 		add_action('show_user_profile', [ $this, 'agregar_metabox_pasajero' ] );
 		add_action('edit_user_profile', [ $this, 'agregar_metabox_pasajero' ] );
 		add_action('personal_options_update', [ $this, 'guardar_metabox_pasajero' ] );
@@ -24,6 +25,7 @@ class QV_Usuarios {
 				'edit_posts' => false,
 				'edit_viajes'            => true,
 				'edit_others_viajes'     => false,
+				'edit_published_viajes'  => true,
 				'publish_viajes'         => false,
 				'read_viaje'             => true,
 				'delete_viajes'          => false,
@@ -34,6 +36,53 @@ class QV_Usuarios {
 				'read' => true,
 				'edit_posts' => false,
 			]);
+		}
+	}
+
+	/**
+	 * Garantiza que los roles existentes tengan las capabilities del CPT viaje
+	 * (se ejecuta una vez por versión del plugin).
+	 */
+	public function asegurar_capabilities() {
+		$version = defined( 'QV_VERSION' ) ? QV_VERSION : '1';
+		if ( get_option( 'qv_caps_version' ) === $version ) return;
+
+		$admin = get_role( 'administrator' );
+		if ( $admin ) {
+			$caps_admin = [
+				'edit_viaje', 'read_viaje', 'delete_viaje',
+				'edit_viajes', 'edit_others_viajes', 'edit_published_viajes', 'edit_private_viajes',
+				'publish_viajes', 'read_private_viajes',
+				'delete_viajes', 'delete_published_viajes', 'delete_private_viajes',
+			];
+			foreach ( $caps_admin as $cap ) {
+				$admin->add_cap( $cap );
+			}
+		}
+
+		$empresa = get_role( 'empresa' );
+		if ( $empresa ) {
+			foreach ( [ 'read', 'edit_viajes', 'edit_published_viajes', 'read_viaje' ] as $cap ) {
+				$empresa->add_cap( $cap );
+			}
+			$empresa->remove_cap( 'edit_others_viajes' );
+			$empresa->remove_cap( 'publish_viajes' );
+			$empresa->remove_cap( 'delete_viajes' );
+		}
+
+		$pasajero = get_role( 'pasajero' );
+		if ( $pasajero ) {
+			$pasajero->add_cap( 'read' );
+		}
+
+		update_option( 'qv_caps_version', $version );
+
+		/* Refrescar las capabilities del usuario actual en esta misma petición */
+		if ( function_exists( 'wp_get_current_user' ) ) {
+			$usuario_actual = wp_get_current_user();
+			if ( $usuario_actual && $usuario_actual->exists() ) {
+				$usuario_actual->get_role_caps();
+			}
 		}
 	}
 

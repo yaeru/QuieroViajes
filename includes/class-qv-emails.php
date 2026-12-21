@@ -53,7 +53,7 @@ class QV_Emails {
 					$message_admin = "<p>La empresa <strong>{$current_user->display_name}</strong> ha enviado un viaje para revisión. ID: {$post_id}</p>";
 				}
 
-				wp_mail(
+				qv_send_mail(
 					$admin_email,
 					$subject_admin,
 					$message_admin,
@@ -99,7 +99,7 @@ class QV_Emails {
 				$message = QV_Email_Templates::viaje($post_id, $meta, $recipient_name, $update);
 				$headers = array('Content-Type: text/html; charset=UTF-8');
 
-				wp_mail($to, $subject, $message, $headers);
+				qv_send_mail($to, $subject, $message, $headers);
 			}
 
 			return;

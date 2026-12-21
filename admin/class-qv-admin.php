@@ -6,47 +6,67 @@ class QV_Admin {
 	public function init() {
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_scripts' ] );
 		add_action( 'add_meta_boxes', [ $this, 'register_metaboxes' ] );
-		add_action( 'save_post', [ $this, 'save_detalles_metabox' ] );
-		add_action( 'save_post', [ $this, 'save_origen_destino_metabox' ] );
-		add_action( 'save_post', [ $this, 'save_gastos_extra_metabox' ] );
-		add_action( 'save_post', [ $this, 'save_resumen_metabox' ] );
+		add_action( 'save_post_viaje', [ $this, 'save_viaje' ], 10, 2 );
 
 		/* Avisos de error Google Maps */
 		add_action( 'admin_head', [ $this, 'gmaps_auth_failure_handler' ] );
 		add_action( 'admin_notices', [ $this, 'gmaps_admin_notice' ] );
-
-		/* Script para actualizar el importe dinámicamente */
-		//add_action( 'admin_footer', [ $this, 'qv_script_cambio_empresa' ] );
 	}
 
 	public function enqueue_admin_scripts( $hook ) {
-		global $post;
-		if ( $hook == 'post-new.php' || $hook == 'post.php' ) {
-			if ( $post && $post->post_type === 'viaje' ) {
-
-				$api_key = defined('QV_GOOGLE_MAPS_API_KEY') ? QV_GOOGLE_MAPS_API_KEY : '';
-
-				wp_enqueue_script(
-					'google-maps',
-					'https://maps.googleapis.com/maps/api/js?key=' . esc_attr( get_option('qv_google_maps_api_key') ) . '&libraries=places&loading=async',
-					[],
-					null,
-					true
-				);
-
-				wp_enqueue_script(
-					'qv-admin',
-					QV_URL . 'assets/js/qv-admin.js',
-					[],
-					filemtime( QV_PATH . 'assets/js/qv-admin.js' ),
-					true
-				);
-			}
+		if ( ! in_array( $hook, [ 'post.php', 'post-new.php' ], true ) ) {
+			return;
 		}
+		$screen = get_current_screen();
+		if ( ! $screen || $screen->post_type !== 'viaje' ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			'qv-admin-style',
+			QV_URL . 'assets/css/admin.css',
+			[],
+			filemtime( QV_PATH . 'assets/css/admin.css' )
+		);
+
+		$provider    = QV_Map_Provider::provider();
+		$api_key     = QV_Settings_Page::get( 'google_maps_api_key' );
+		$script_deps = [ 'jquery' ];
+
+		if ( 'google' === $provider && $api_key ) {
+			wp_enqueue_script(
+				'google-maps',
+				'https://maps.googleapis.com/maps/api/js?key=' . rawurlencode( $api_key ) . '&libraries=places&loading=async',
+				[],
+				QV_VERSION,
+				true
+			);
+			$script_deps[] = 'google-maps';
+		}
+
+		wp_enqueue_script(
+			'qv-admin',
+			QV_URL . 'assets/js/qv-admin.js',
+			$script_deps,
+			filemtime( QV_PATH . 'assets/js/qv-admin.js' ),
+			true
+		);
+
+		wp_localize_script( 'qv-admin', 'qvAjax', [
+			'ajaxurl'  => admin_url( 'admin-ajax.php' ),
+			'nonce'    => wp_create_nonce( 'qv_filtrar_pasajeros' ),
+			'provider' => $provider,
+			'mapNonce' => wp_create_nonce( QV_Map_Provider::AJAX_NONCE ),
+			'country'  => QV_Map_Provider::country(),
+		] );
 	}
 
 	/* Inyecta handler para capturar errores de Google Maps */
 	public function gmaps_auth_failure_handler() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || $screen->post_type !== 'viaje' ) return;
+		if ( ! QV_Map_Provider::is_google() ) return;
+		if ( ! QV_Settings_Page::get( 'google_maps_api_key' ) ) return;
 		?>
 		<script>
 			window.gm_authFailure = function() {
@@ -60,6 +80,10 @@ class QV_Admin {
 
 	/* Muestra aviso en admin si hay error */
 	public function gmaps_admin_notice() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || $screen->post_type !== 'viaje' ) return;
+		if ( ! QV_Map_Provider::is_google() ) return;
+		if ( ! QV_Settings_Page::get( 'google_maps_api_key' ) ) return;
 		?>
 		<div class="notice notice-error is-dismissible qv-gmaps-error" style="display:none;">
 			<p><strong>⚠️ Error con la API de Google Maps:</strong> Verificá tu API Key en Google Cloud Console.</p>
@@ -144,8 +168,7 @@ class QV_Admin {
 			}
 			// Si sigue estando vacío (no hay empresa seleccionada o la empresa tiene el campo vacío)
 			if ( $importe_km === '' ) {
-				// ⚠️ IMPORTANTE: Asegurate de que 'qv_importe_km_general' sea el nombre EXACTO de tu campo en los Ajustes
-				$importe_km = get_option( 'qv_importe_km_general', '' ); 
+				$importe_km = QV_Settings_Page::get( 'importe_km_default' );
 			}
 		}
 
@@ -185,7 +208,7 @@ class QV_Admin {
 						$readonly = $is_admin ? '' : 'readonly';
 						?>
 						
-						<input type="number" id="qv_importe_km" step="0.01" name="qv_importe_km" value="<?php echo esc_attr( $importe_km ); ?>" <?php echo $readonly; ?> <?php echo $tarifa_plana ? 'disabled' : ''; ?>>
+						<input type="number" id="qv_importe_km" step="0.01" name="qv_importe_km" value="<?php echo esc_attr( $importe_km ); ?>" <?php echo esc_attr( $readonly ); ?> <?php echo $tarifa_plana ? 'disabled' : ''; ?>>
 						<?php if (!$is_admin): ?>
 							<p style="font-size:11px;color:#666;margin-top:4px;">
 								Este valor sólo puede ser modificado por administradores.
@@ -219,36 +242,6 @@ class QV_Admin {
 		</table>
 
 		<?php
-	}
-
-	/* Guardar metabox Origen destino */
-	public function save_origen_destino_metabox( $post_id ) {
-		if ( ! isset( $_POST['qv_origen_destino_nonce'] ) || ! wp_verify_nonce( $_POST['qv_origen_destino_nonce'], 'qv_save_origen_destino' ) ) {
-			return;
-		}
-
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
-		if ( ! current_user_can( 'edit_post', $post_id ) ) return;
-
-		$fields = [
-			'qv_origen'      => '_qv_origen',
-			'qv_origen_lat'  => '_qv_origen_lat',
-			'qv_origen_lng'  => '_qv_origen_lng',
-			'qv_destino'     => '_qv_destino',
-			'qv_destino_lat' => '_qv_destino_lat',
-			'qv_destino_lng' => '_qv_destino_lng',
-			'qv_importe_km'    => '_qv_importe_km',
-			'qv_tarifa_plana_monto' => '_qv_tarifa_plana_monto',
-		];
-
-		foreach ( $fields as $form_field => $meta_key ) {
-			if ( isset( $_POST[$form_field] ) ) {
-				update_post_meta( $post_id, $meta_key, sanitize_text_field( $_POST[$form_field] ) );
-			}
-		}
-
-		/* Tarifa plana: el checkbox puede venir desmarcado (no llega en POST) */
-		update_post_meta( $post_id, '_qv_tarifa_plana', empty( $_POST['qv_tarifa_plana'] ) ? '' : '1' );
 	}
 
 	/* Metabox Detalles del Viaje */
@@ -349,32 +342,6 @@ class QV_Admin {
 		<?php
 	}
 
-	/* Guardar metabox Detalles */
-	public function save_detalles_metabox( $post_id ) {
-		if ( ! isset( $_POST['qv_detalles_nonce'] ) || ! wp_verify_nonce( $_POST['qv_detalles_nonce'], 'qv_save_detalles' ) ) {
-			return;
-		}
-
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
-		if ( ! current_user_can( 'edit_post', $post_id ) ) return;
-
-		$fields = [
-			'qv_estado'        => '_qv_estado',
-			'qv_fecha'         => '_qv_fecha',
-			'qv_hora'          => '_qv_hora',
-			'qv_empresa'       => '_qv_empresa',
-			'qv_pago'          => '_qv_pago',
-			'qv_observaciones' => '_qv_observaciones',
-			'qv_conductor'     => '_qv_conductor',
-		];
-
-		foreach ( $fields as $form_field => $meta_key ) {
-			if ( isset( $_POST[$form_field] ) ) {
-				update_post_meta( $post_id, $meta_key, sanitize_text_field( $_POST[$form_field] ) );
-			}
-		}
-	}
-
 	/* Metabox Pasajero */
 	public function render_pasajero_empresa_metabox( $post ) {
 		wp_nonce_field( 'qv_save_pasajero_empresa', 'qv_pasajero_empresa_nonce' );
@@ -407,8 +374,7 @@ class QV_Admin {
 			});
 		}
 
-		// ⚠️ IMPORTANTE: Asegurate de que 'qv_importe_km_general' sea el nombre EXACTO de tu campo en los Ajustes
-		$importe_general = get_option( 'qv_importe_km_general', '' );
+		$importe_general = QV_Settings_Page::get( 'importe_km_default' );
 		?>
 		<table class="form-table qv-metabox">
 			<tbody>
@@ -451,24 +417,6 @@ class QV_Admin {
 		<?php
 	}
 
-	/* Guardar metabox Pasajero */
-	public function save_pasajero_empresa_metabox( $post_id ) {
-		if ( ! isset( $_POST['qv_pasajero_empresa_nonce'] ) || ! wp_verify_nonce( $_POST['qv_pasajero_empresa_nonce'], 'qv_save_pasajero_empresa' ) ) {
-			return;
-		}
-
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
-		if ( ! current_user_can( 'edit_post', $post_id ) ) return;
-
-		if ( isset($_POST['qv_empresa']) ) {
-			update_post_meta( $post_id, '_qv_empresa', sanitize_text_field( $_POST['qv_empresa'] ) );
-		}
-
-		if ( isset($_POST['qv_pasajero']) ) {
-			update_post_meta( $post_id, '_qv_pasajero', sanitize_text_field( $_POST['qv_pasajero'] ) );
-		}
-	}	
-
 	/* Metabox Gastos extra */
 	public function render_gastos_extra_metabox( $post ) {
 		wp_nonce_field( 'guardar_gastos_extra', 'gastos_extra_nonce' );
@@ -490,8 +438,8 @@ class QV_Admin {
 			<tbody>
 				<?php foreach ( $gastos_extra as $index => $gasto ) : ?>
 					<tr>
-						<td><input type="text" name="gastos_extra[<?php echo $index; ?>][descripcion]" value="<?php echo esc_attr( $gasto['descripcion'] ); ?>" /></td>
-						<td><input type="number" step="0.01" name="gastos_extra[<?php echo $index; ?>][importe]" value="<?php echo esc_attr( $gasto['importe'] ); ?>" /></td>
+						<td><input type="text" name="gastos_extra[<?php echo esc_attr( $index ); ?>][descripcion]" value="<?php echo esc_attr( $gasto['descripcion'] ); ?>" /></td>
+						<td><input type="number" step="0.01" name="gastos_extra[<?php echo esc_attr( $index ); ?>][importe]" value="<?php echo esc_attr( $gasto['importe'] ); ?>" /></td>
 						<td><button type="button" class="remove-row">🗑️</button></td>
 					</tr>
 				<?php endforeach; ?>
@@ -502,30 +450,9 @@ class QV_Admin {
 		<?php
 	}
 
-	/* Guardar metabox Gastos extra */
-	public function save_gastos_extra_metabox( $post_id ) {
-		if ( ! isset( $_POST['gastos_extra_nonce'] ) || ! wp_verify_nonce( $_POST['gastos_extra_nonce'], 'guardar_gastos_extra' ) ) {
-			return;
-		}
-
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
-		if ( ! current_user_can( 'edit_post', $post_id ) ) return;
-
-		if ( isset( $_POST['gastos_extra'] ) && is_array( $_POST['gastos_extra'] ) ) {
-			$sanitized = array_map( function( $item ) {
-				return [
-					'descripcion' => sanitize_text_field( $item['descripcion'] ?? '' ),
-					'importe'     => floatval( $item['importe'] ?? 0 ),
-				];
-			}, $_POST['gastos_extra'] );
-
-			update_post_meta( $post_id, '_gastos_extra', $sanitized );
-		} else {
-			delete_post_meta( $post_id, '_gastos_extra' );
-		}
-	}
-
 	public function render_resumen_metabox( $post ) {
+		wp_nonce_field( 'qv_save_resumen', 'qv_resumen_nonce' );
+
 		/* Obtener valores guardados */
 		$origen       = get_post_meta( $post->ID, '_qv_origen', true );
 		$origen_lat   = get_post_meta( $post->ID, '_qv_origen_lat', true );
@@ -533,58 +460,23 @@ class QV_Admin {
 		$destino      = get_post_meta( $post->ID, '_qv_destino', true );
 		$destino_lat  = get_post_meta( $post->ID, '_qv_destino_lat', true );
 		$destino_lng  = get_post_meta( $post->ID, '_qv_destino_lng', true );
-		$distancia    = get_post_meta( $post->ID, '_qv_distancia', true );
-		$distancia    = floatval( $distancia );
+		/* Cálculo canónico del servidor (misma fórmula que recalcular_total) */
+		$calc                  = $this->calcular_totales( $post->ID );
+		$distancia             = $calc['distancia'];
+		$importe_km            = $calc['importe_km'];
+		$adicional_viaje_corto = $calc['adicional_config'];
+		$umbral_viaje_corto    = $calc['umbral'];
+		$importe_estimado      = $calc['importe_base'];
+		$adicional_aplicado    = $calc['adicional_aplicado'];
+		$total_gastos          = $calc['total_gastos'];
+		$total_general         = $calc['total_general'];
 
-		// Mismo fallback de lógica para el Importe por KM en el resumen visual lateral
-		$importe_km   = get_post_meta( $post->ID, '_qv_importe_km', true );
-		if ( empty($importe_km) ) {
-			$empresa_id = get_post_meta( $post->ID, '_qv_empresa', true );
-			$importe_km = $empresa_id ? get_user_meta( $empresa_id, 'importe_km_empresa', true ) : '';
-			if ( empty($importe_km) ) {
-				$importe_km = get_option( 'qv_importe_km_general', '0' );
-			}
-		}
-
-		/* Obtener adicional configurado */
-		$adicional_viaje_corto = get_option( 'qv_adicional_viaje_corto', 0 );
-		$adicional_viaje_corto = floatval( $adicional_viaje_corto );
-
-		/* Gastos extra */
+		/* Gastos extra (para el listado del resumen) */
 		$gastos_extra = get_post_meta( $post->ID, '_gastos_extra', true );
 		if ( ! is_array( $gastos_extra ) ) $gastos_extra = [];
 
-		$importe_estimado = get_post_meta( $post->ID, '_qv_importe', true );
-		if ( $importe_estimado === '' || $importe_estimado === null ) {
-			$importe_estimado = get_post_meta( $post->ID, '_qv_importe_total', true );
-		}
-		if ( $importe_estimado === '' || $importe_estimado === null ) {
-			$importe_estimado = get_post_meta( $post->ID, '_qv_importe_estimado', true );
-		}
-		/* asegurarnos número */
-		$importe_estimado = $importe_estimado !== '' && $importe_estimado !== null ? floatval( $importe_estimado ) : 0.0;
-
-		/* Sumar gastos extra */
-		$total_gastos = 0.0;
-		foreach ( $gastos_extra as $gasto ) {
-			if ( isset( $gasto['importe'] ) && $gasto['importe'] !== '' ) {
-				$total_gastos += floatval( $gasto['importe'] );
-			}
-		}
-		$adicional_aplicado = get_post_meta( $post->ID, '_qv_adicional_aplicado', true );
-
-		/* Tarifa plana: si está activa, el total es el importe fijo + gastos extra */
-		$tarifa_plana       = get_post_meta( $post->ID, '_qv_tarifa_plana', true );
-		$tarifa_plana_monto = get_post_meta( $post->ID, '_qv_tarifa_plana_monto', true );
-
-		if ( $tarifa_plana ) {
-			$total_general = round( floatval( $tarifa_plana_monto ) + $total_gastos, 2 );
-		} else {
-			$total_general = round( floatval( $importe_estimado ) + $total_gastos + floatval($adicional_aplicado), 2 );
-		}
-
 		?>
-		<div id="qvResumen" data-adicional-viaje-corto="<?php echo esc_attr($adicional_viaje_corto); ?>">
+		<div id="qvResumen" data-adicional-viaje-corto="<?php echo esc_attr($adicional_viaje_corto); ?>" data-umbral-viaje-corto="<?php echo esc_attr($umbral_viaje_corto); ?>">
 			<p><strong>Origen:</strong> <?php echo esc_html($origen); ?></p>
 			<p><strong>Destino:</strong> <?php echo esc_html($destino); ?></p>
 
@@ -595,14 +487,14 @@ class QV_Admin {
 			</div>
 
 			<input type="hidden" id="_qv_adicional_aplicado" value="<?php echo esc_attr($adicional_aplicado); ?>" />
-			<input type="hidden" name="qv_distancia" id="qv_distancia_input" value="">
-			<input type="hidden" name="qv_importe" id="qv_importe_input" value="">
+			<input type="hidden" name="qv_distancia" id="qv_distancia_input" value="<?php echo esc_attr($distancia); ?>">
+			<input type="hidden" name="qv_importe" id="qv_importe_input" value="<?php echo esc_attr($importe_estimado); ?>">
 			<input type="hidden" name="qv_total_general" id="" value="<?php echo esc_attr($total_general); ?>">
 
 			<hr>
-			<p><strong>Distancia:</strong> <span id="qv-distancia">-</span></p>
-			<p><strong>Importe por Km:</strong> $<span id="qv-importe-km-display"><?php echo esc_html($importe_km); ?></span></p>
-			<p><strong>Importe estimado:</strong> $<span id="qv-importe"><?php echo esc_html( number_format( $importe_estimado, 2 ) ); ?></span></p>
+			<p><strong>Distancia:</strong> <span id="qv-distancia"><?php echo $distancia > 0 ? esc_html( number_format( $distancia, 2, ',', '.' ) ) . ' km' : '-'; ?></span></p>
+			<p><strong>Importe por Km:</strong> $<span id="qv-importe-km-display"><?php echo esc_html( number_format( floatval( $importe_km ), 2, ',', '.' ) ); ?></span></p>
+			<p><strong>Importe estimado:</strong> $<span id="qv-importe"><?php echo esc_html( number_format( $importe_estimado, 2, ',', '.' ) ); ?></span></p>
 
 			<?php if ( ! empty( $gastos_extra ) ) : ?>
 				<hr>
@@ -612,161 +504,154 @@ class QV_Admin {
 						if ( empty( $gasto['descripcion'] ) && ( ! isset($gasto['importe']) || $gasto['importe'] === '' ) ) continue; ?>
 						<li>
 							<?php echo esc_html( $gasto['descripcion'] ); ?> —
-							<strong>$<?php echo esc_html( number_format( floatval( $gasto['importe'] ), 2 ) ); ?></strong>
+							<strong>$<?php echo esc_html( number_format( floatval( $gasto['importe'] ), 2, ',', '.' ) ); ?></strong>
 						</li>
 					<?php endforeach; ?>
 				</ul>
 			<?php endif; ?>
 			<p id="qv-adicional" style="<?php echo ($adicional_aplicado > 0) ? '' : 'display:none;'; ?>">
 				<strong>Adicional por viaje corto:</strong> 
-				$<span id="qv-adicional-valor"><?php echo esc_html( number_format( $adicional_aplicado, 2 ) ); ?></span>
+				$<span id="qv-adicional-valor"><?php echo esc_html( number_format( $adicional_aplicado, 2, ',', '.' ) ); ?></span>
 			</p>
 
 			<hr>
-			<p class="qv-resumen-total"><strong>Total:</strong> $<?php echo esc_html( number_format( $total_general, 2 ) ); ?></p>
+			<p class="qv-resumen-total"><strong>Total:</strong> $<?php echo esc_html( number_format( $total_general, 2, ',', '.' ) ); ?></p>
 		</div>
 		<?php
 	}
 
-	/* Guardar distancia e importe calculados desde el metabox Resumen */
-	public function save_resumen_metabox( $post_id ) {
+	/**
+	 * Guardado unificado de todos los campos del viaje y recálculo del total.
+	 */
+	public function save_viaje( $post_id, $post ) {
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
+		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) return;
+		if ( ! $post || $post->post_type !== 'viaje' ) return;
 		if ( ! current_user_can( 'edit_post', $post_id ) ) return;
 
-		if ( isset( $_POST['qv_distancia'] ) ) {
-			update_post_meta( $post_id, '_qv_distancia', floatval( $_POST['qv_distancia'] ) );
+		$es_admin   = current_user_can( 'manage_options' );
+		$usuario    = wp_get_current_user();
+		$es_empresa = in_array( 'empresa', (array) $usuario->roles, true );
+
+		/* Origen, destino y tarifas */
+		if ( isset( $_POST['qv_origen_destino_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['qv_origen_destino_nonce'] ) ), 'qv_save_origen_destino' ) ) {
+			$campos_ubicacion = [
+				'qv_origen'      => '_qv_origen',
+				'qv_origen_lat'  => '_qv_origen_lat',
+				'qv_origen_lng'  => '_qv_origen_lng',
+				'qv_destino'     => '_qv_destino',
+				'qv_destino_lat' => '_qv_destino_lat',
+				'qv_destino_lng' => '_qv_destino_lng',
+			];
+			foreach ( $campos_ubicacion as $form_field => $meta_key ) {
+				if ( isset( $_POST[ $form_field ] ) ) {
+					update_post_meta( $post_id, $meta_key, sanitize_text_field( wp_unslash( $_POST[ $form_field ] ) ) );
+				}
+			}
+
+			if ( $es_admin ) {
+				if ( isset( $_POST['qv_importe_km'] ) ) {
+					$importe_km_post = sanitize_text_field( wp_unslash( $_POST['qv_importe_km'] ) );
+					update_post_meta( $post_id, '_qv_importe_km', max( 0, floatval( str_replace( ',', '.', $importe_km_post ) ) ) );
+				}
+				update_post_meta( $post_id, '_qv_tarifa_plana', empty( $_POST['qv_tarifa_plana'] ) ? '' : '1' );
+				if ( isset( $_POST['qv_tarifa_plana_monto'] ) ) {
+					$tarifa_plana_post = sanitize_text_field( wp_unslash( $_POST['qv_tarifa_plana_monto'] ) );
+					update_post_meta( $post_id, '_qv_tarifa_plana_monto', max( 0, floatval( str_replace( ',', '.', $tarifa_plana_post ) ) ) );
+				}
+			}
 		}
 
-		if ( isset( $_POST['qv_importe'] ) ) {
-			update_post_meta( $post_id, '_qv_importe', floatval( $_POST['qv_importe'] ) );
+		/* Detalles del viaje */
+		if ( isset( $_POST['qv_detalles_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['qv_detalles_nonce'] ) ), 'qv_save_detalles' ) ) {
+			if ( $es_admin && isset( $_POST['qv_estado'] ) ) {
+				$estado = sanitize_text_field( wp_unslash( $_POST['qv_estado'] ) );
+				if ( array_key_exists( $estado, QV_Viajes_Utils::get_estados_viaje() ) ) {
+					update_post_meta( $post_id, '_qv_estado', $estado );
+				}
+			}
+			if ( isset( $_POST['qv_fecha'] ) ) {
+				update_post_meta( $post_id, '_qv_fecha', sanitize_text_field( wp_unslash( $_POST['qv_fecha'] ) ) );
+			}
+			if ( isset( $_POST['qv_hora'] ) ) {
+				update_post_meta( $post_id, '_qv_hora', sanitize_text_field( wp_unslash( $_POST['qv_hora'] ) ) );
+			}
+			if ( isset( $_POST['qv_pago'] ) ) {
+				$formas_pago = [ 'efectivo', 'transferencia', 'cuentaCorriente', 'tarjeta' ];
+				$pago = sanitize_text_field( wp_unslash( $_POST['qv_pago'] ) );
+				if ( in_array( $pago, $formas_pago, true ) ) {
+					update_post_meta( $post_id, '_qv_pago', $pago );
+				}
+			}
+			if ( isset( $_POST['qv_observaciones'] ) ) {
+				update_post_meta( $post_id, '_qv_observaciones', sanitize_textarea_field( wp_unslash( $_POST['qv_observaciones'] ) ) );
+			}
+			if ( $es_admin && isset( $_POST['qv_conductor'] ) ) {
+				update_post_meta( $post_id, '_qv_conductor', intval( $_POST['qv_conductor'] ) );
+			}
 		}
-		if ( isset( $_POST['qv_total_general'] ) ) {
-			update_post_meta( $post_id, '_qv_total_general', floatval( $_POST['qv_total_general'] ) );
+
+		/* Pasajero y empresa */
+		if ( isset( $_POST['qv_pasajero_empresa_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['qv_pasajero_empresa_nonce'] ) ), 'qv_save_pasajero_empresa' ) ) {
+			if ( $es_empresa ) {
+				/* Una empresa solo puede asociar sus propios viajes */
+				update_post_meta( $post_id, '_qv_empresa', $usuario->ID );
+			} elseif ( $es_admin && isset( $_POST['qv_empresa'] ) ) {
+				update_post_meta( $post_id, '_qv_empresa', intval( $_POST['qv_empresa'] ) );
+			}
+			if ( isset( $_POST['qv_pasajero'] ) ) {
+				update_post_meta( $post_id, '_qv_pasajero', intval( $_POST['qv_pasajero'] ) );
+			}
 		}
+
+		/* Gastos extra (solo administradores) */
+		if ( $es_admin && isset( $_POST['gastos_extra_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['gastos_extra_nonce'] ) ), 'guardar_gastos_extra' ) ) {
+			if ( isset( $_POST['gastos_extra'] ) && is_array( $_POST['gastos_extra'] ) ) {
+				$gastos_extra_raw = wp_unslash( $_POST['gastos_extra'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				$sanitized = [];
+				foreach ( $gastos_extra_raw as $item ) {
+					if ( ! is_array( $item ) ) continue;
+					$sanitized[] = [
+						'descripcion' => sanitize_text_field( $item['descripcion'] ?? '' ),
+						'importe'     => max( 0, floatval( str_replace( ',', '.', sanitize_text_field( $item['importe'] ?? 0 ) ) ) ),
+					];
+				}
+				update_post_meta( $post_id, '_gastos_extra', $sanitized );
+			} else {
+				delete_post_meta( $post_id, '_gastos_extra' );
+			}
+		}
+
+		/* Distancia calculada por el JS (el importe base y el total se recalculan en el servidor) */
+		if ( isset( $_POST['qv_resumen_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['qv_resumen_nonce'] ) ), 'qv_save_resumen' ) ) {
+			if ( isset( $_POST['qv_distancia'] ) && $_POST['qv_distancia'] !== '' ) {
+				$distancia_post = sanitize_text_field( wp_unslash( $_POST['qv_distancia'] ) );
+				update_post_meta( $post_id, '_qv_distancia', max( 0, floatval( str_replace( ',', '.', $distancia_post ) ) ) );
+			}
+		}
+
+		$this->recalcular_total( $post_id );
+
+		/* Estado por defecto para viajes nuevos */
+		if ( '' === get_post_meta( $post_id, '_qv_estado', true ) ) {
+			update_post_meta( $post_id, '_qv_estado', 'programado' );
+		}
+	}
+
+	/**
+	 * Cálculo canónico delegado en QV_Viajes_Utils (misma fórmula para admin y frontend).
+	 */
+	private function calcular_totales( $post_id ) {
+		return QV_Viajes_Utils::calcular_totales( $post_id );
+	}
+
+	/**
+	 * Persiste los valores calculados por el servidor.
+	 */
+	private function recalcular_total( $post_id ) {
+		QV_Viajes_Utils::recalcular_total( $post_id );
 	}
 
 
 }
 
-add_action('save_post', function( $post_id ) {
-
-	/* Evitar autosaves */
-	if ( defined('DOING_AUTOSAVE') && DOING_AUTOSAVE ) return;
-	if ( get_post_type($post_id) !== 'viaje' ) return;
-
-	/* 1) GUARDAR CAMPOS DEL METABOX */
-
-	/* Empresa */
-	if (isset($_POST['qv_empresa'])) {
-		update_post_meta($post_id, '_qv_empresa', intval($_POST['qv_empresa']));
-	}
-
-	/* Pasajero */
-	if (isset($_POST['qv_pasajero'])) {
-		update_post_meta($post_id, '_qv_pasajero', intval($_POST['qv_pasajero']));
-	}
-
-	/* Conductor */
-	if (isset($_POST['qv_conductor'])) {
-		update_post_meta($post_id, '_qv_conductor', intval($_POST['qv_conductor']));
-	}
-
-	/* Estado */
-	if (isset($_POST['qv_estado'])) {
-		update_post_meta($post_id, '_qv_estado', sanitize_text_field($_POST['qv_estado']));
-	}
-
-	/* Fecha */
-	if (isset($_POST['qv_fecha'])) {
-		update_post_meta($post_id, '_qv_fecha', sanitize_text_field($_POST['qv_fecha']));
-	}
-
-	/* Hora */
-	if (isset($_POST['qv_hora'])) {
-		update_post_meta($post_id, '_qv_hora', sanitize_text_field($_POST['qv_hora']));
-	}
-
-	/* Origen */
-	if (isset($_POST['qv_origen'])) {
-		update_post_meta($post_id, '_qv_origen', sanitize_text_field($_POST['qv_origen']));
-	}
-
-	/* Destino */
-	if (isset($_POST['qv_destino'])) {
-		update_post_meta($post_id, '_qv_destino', sanitize_text_field($_POST['qv_destino']));
-	}
-
-	/* 2) PROCESAR DISTANCIA + ADICIONAL  */
-
-	/* Obtener distancia guardada */
-	$distancia = get_post_meta($post_id, '_qv_distancia', true);
-	$distancia = floatval(str_replace(',', '.', (string)$distancia));
-
-	/* Obtener adicional configurado */
-	$adicional_viaje_corto = floatval(get_option('qv_adicional_viaje_corto', 0));
-
-	/* Inicializar */
-	$adicional_aplicado = 0.0;
-
-	/* Aplicar adicional si corresponde */
-	if ($distancia > 0 && $distancia <= 10 && $adicional_viaje_corto > 0) {
-		$adicional_aplicado = $adicional_viaje_corto;
-	}
-
-	/* Guardar resultado */
-	update_post_meta($post_id, '_qv_adicional_aplicado', $adicional_aplicado);
-
-	/* 3) RECALCULAR Y GUARDAR EL IMPORTE TOTAL GENERAL */
-	/* Respaldo en servidor por si el JS no fijó el campo oculto al publicar. */
-
-	/* Tarifa plana: total = importe fijo + gastos extra (sin importe por km ni adicional) */
-	$tarifa_plana = get_post_meta( $post_id, '_qv_tarifa_plana', true );
-
-	if ( $tarifa_plana ) {
-		$monto_fijo = floatval( get_post_meta( $post_id, '_qv_tarifa_plana_monto', true ) );
-
-		/* Gastos extra */
-		$gastos_extra = get_post_meta( $post_id, '_gastos_extra', true );
-		$total_gastos = 0.0;
-		if ( is_array( $gastos_extra ) ) {
-			foreach ( $gastos_extra as $gasto ) {
-				if ( isset( $gasto['importe'] ) && $gasto['importe'] !== '' ) {
-					$total_gastos += floatval( $gasto['importe'] );
-				}
-			}
-		}
-
-		$total_general = ceil( $monto_fijo + ceil( $total_gastos ) );
-		update_post_meta( $post_id, '_qv_total_general', $total_general );
-	} else {
-		/* Importe base = distancia x importe/km (guardado por el JS en _qv_importe) */
-		$importe_base = floatval( get_post_meta($post_id, '_qv_importe', true) );
-	if ( $importe_base <= 0 && $distancia > 0 ) {
-		$importe_km = get_post_meta( $post_id, '_qv_importe_km', true );
-		if ( empty( $importe_km ) ) {
-			$empresa_id = get_post_meta( $post_id, '_qv_empresa', true );
-			$importe_km = $empresa_id ? get_user_meta( $empresa_id, 'importe_km_empresa', true ) : '';
-		}
-		if ( empty( $importe_km ) ) {
-			$importe_km = get_option( 'qv_importe_km_general', 0 );
-		}
-		$importe_base = ceil( $distancia * floatval( $importe_km ) );
-	}
-
-	/* Gastos extra */
-	$gastos_extra = get_post_meta( $post_id, '_gastos_extra', true );
-	$total_gastos = 0.0;
-	if ( is_array( $gastos_extra ) ) {
-		foreach ( $gastos_extra as $gasto ) {
-			if ( isset( $gasto['importe'] ) && $gasto['importe'] !== '' ) {
-				$total_gastos += floatval( $gasto['importe'] );
-			}
-		}
-	}
-
-	/* Total general, con el mismo redondeo hacia arriba que usa el JS */
-	$total_general = ceil( $importe_base + ceil( $total_gastos ) + floatval( $adicional_aplicado ) );
-	update_post_meta( $post_id, '_qv_total_general', $total_general );
-	}
-
-}, 20, 1);

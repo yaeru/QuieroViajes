@@ -30,9 +30,12 @@ class QV_CPT {
 		$args = [
 			'labels' => $labels,
 			'public' => true,
+			'show_in_menu' => 'quiero-viajes',
 			'menu_icon' => 'dashicons-location-alt',
 			'supports' => ['title'],
 			'has_archive' => true,
+			'capability_type' => 'viaje',
+			'map_meta_cap' => true,
 		];
 
 		register_post_type( 'viaje', $args );
